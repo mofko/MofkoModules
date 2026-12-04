@@ -1,4 +1,4 @@
-__version__ = (1, 1, 1)
+__version__ = (1, 1, 2)
 # meta developer: @mofkomodules
 # Name: GodChat
 # meta banner: https://raw.githubusercontent.com/mofko/MofkoModules/refs/heads/main/assets/godchat_banner.png?v=20261012
@@ -37,6 +37,7 @@ from datetime import datetime, timedelta, timezone
 
 from herokutl import utils as tl_utils
 from herokutl.errors.rpcerrorlist import (
+    ChannelInvalidError,
     FloodWaitError,
     HideRequesterMissingError,
 )
@@ -7364,7 +7365,7 @@ class GodChatMod(loader.Module):
                 self._media_schedule_scan()
                 return
             await self._media_notify_outage()
-            delay = min(delay * 2, 60)
+            delay = min(delay * 2, 900)
 
     def _media_defer_scan(self, message):
         chat_id, message_id = getattr(message, 'chat_id', None), getattr(message, 'id', None)
@@ -7469,7 +7470,19 @@ class GodChatMod(loader.Module):
         try:
             if isinstance(saved,dict) and saved.get('id') and saved.get('access_hash'):
                 peer=types.InputPeerChannel(int(saved['id']),int(saved['access_hash']))
-                entity=await self.client.get_entity(peer)
+                try:
+                    entity=await self.client.get_entity(peer)
+                except ChannelInvalidError:
+                    entity = None
+                    async for dialog in self.client.iter_dialogs():
+                        candidate = dialog.entity
+                        if isinstance(candidate, types.Channel) and candidate.id == peer.channel_id:
+                            entity = candidate
+                            break
+                    if entity is None or entity.access_hash is None:
+                        raise
+                    peer = types.InputPeerChannel(entity.id, entity.access_hash)
+                    self.set('media_donor', {'id': entity.id, 'access_hash': entity.access_hash})
                 if not isinstance(entity,types.Channel):
                     raise ValueError('media donor is not a channel')
             elif saved:
@@ -7562,10 +7575,14 @@ class GodChatMod(loader.Module):
             self._media_schedule_scan()
             if self.get('media_bans',{}):
                 self.set('media_bans',{})
+            self._media_donor_error = None
             return True
-        except Exception:
+        except Exception as error:
             self._media_donor=None
-            logger.exception('Could not open GodChat media donor; media bans unavailable')
+            error_key = (type(error).__name__, str(error))
+            if getattr(self, '_media_donor_error', None) != error_key:
+                logger.exception('Could not open GodChat media donor; media bans unavailable')
+                self._media_donor_error = error_key
             return False
 
     async def _media_load_sift(self,entry):
