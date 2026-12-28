@@ -1,0 +1,200 @@
+{
+  "9": {
+    "inputs": {
+      "filename_prefix": "moss_image_t2i",
+      "images": [
+        "4263555828167984",
+        0
+      ]
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "Save Image"
+    }
+  },
+  "18:1": {
+    "inputs": {
+      "unet_name": "moss_image_sft_bf16.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "Load Diffusion Model"
+    }
+  },
+  "18:4": {
+    "inputs": {
+      "text": "A comedic anime-style illustration of a young Japanese female doctor standing beside a large white flipchart or dry erase board in what appears to be a clinic or hospital office setting. She has short elegant jet-black long hair with straight bangs cut across her forehead framing her face perfectly. Her striking ruby-red colored eyes gaze toward viewer with mild serious expression mixed with subtle amusement. She wears a pristine white medical lab coat over a formal black button-up shirt with black tie, professional stethoscope draped around her neck hanging against chest. An official name badge attached to left breast reads \"Dr. Hirano Ayumi\" with small photo and red cross symbol.\nHer right arm extended forward pointing firmly with index finger directly at specific text written on the whiteboard surface. Left hand resting naturally at side or in pocket. Professional posture conveys authority while maintaining friendly demeanor.\nThe whiteboard dominates right side of frame containing hand-written educational text in multiple marker colors. At top header in bold red capital letters reads \"FHETA ХУЕТА\" underlined with double red line. Below main message in large handwritten font: \"1 AI slop a day,\" in black followed by second line \"keeps doctor away,\" also underlined in red with small hand-drawn heart symbol beneath. Further explanations appear below as bullet points in smaller handwriting:\n- \"Slop: low-value, low-effort content or intake\"\n- \"Module: singular, controlled source\"  \n- \"Keeps doctor away: reduces unnecessary medical attention.\"\nAt bottom section of whiteboard are two graphic callouts: Left shows circular prohibition sign (circle with diagonal slash) over simplified image representing excess consumption labeled \"AVOID EXCESS SLOP\". Right displays rectangular red stamp-style box reading \"DAILY DOSE RECOMMENDED ✓\" with checkmark icon.\nBackground shows typical clinical environment with anatomical chart visible on wall to far left edge, filing cabinets along bottom, potted plant near window area suggesting natural daylight illuminating room from upper left. Professional lighting with soft shadows creating depth without harsh contrast.\nHigh-quality anime digital art style inspired by contemporary manga aesthetics and premium game illustrations, semi-realistic facial proportions blended with cel-shaded coloring, extremely detailed fabric rendering on lab coat showing realistic folds and creases, photorealistic metal stethoscope reflections, sharp focus on doctor face and whiteboard text ensuring readability, clean composition balanced between character and informational content, professional office atmosphere, comedy/humor tone conveyed through text and expressions\n<lora:BunnyMid_MOSS:1> @m1d",
+      "clip": [
+        "18:2",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Positive Prompt"
+    }
+  },
+  "18:2": {
+    "inputs": {
+      "clip_name": "qwen3.5_9b_w4a8_gptq.safetensors",
+      "type": "moss_image",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Load CLIP"
+    }
+  },
+  "18:7": {
+    "inputs": {
+      "seed": 178537502781489,
+      "steps": 40,
+      "cfg": 3,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1,
+      "model": [
+        "18:24",
+        0
+      ],
+      "positive": [
+        "18:4",
+        0
+      ],
+      "negative": [
+        "18:5",
+        0
+      ],
+      "latent_image": [
+        "18:6",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "KSampler"
+    }
+  },
+  "18:3": {
+    "inputs": {
+      "vae_name": "flux2-vae_small.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Load VAE"
+    }
+  },
+  "18:6": {
+    "inputs": {
+      "width": 1024,
+      "height": 1536,
+      "batch_size": 1
+    },
+    "class_type": "EmptyFlux2LatentImage",
+    "_meta": {
+      "title": "Empty Flux 2 Latent"
+    }
+  },
+  "18:5": {
+    "inputs": {
+      "text": "lowres, worst quality, bad quality, bad anatomy, watermark, jpeg artifact, ugly, distorted, bad hands, missing fingers, fused fingers, deformed eyes, censored, blurry, extra fingers, extra digits, poorly drawn hands, deformed fingers, twisted fingers, long fingers, deformed limbs, disfigured, fused hands, unnatural hand pose",
+      "clip": [
+        "18:2",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Negative Prompt (empty = reference default)"
+    }
+  },
+  "18:8": {
+    "inputs": {
+      "samples": [
+        "18:7",
+        0
+      ],
+      "vae": [
+        "18:3",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "VAE Decode"
+    }
+  },
+  "18:15": {
+    "inputs": {
+      "double_layers": "",
+      "single_layers": "22",
+      "start_percent": 0,
+      "end_percent": 0.5,
+      "model": [
+        "18:1",
+        0
+      ]
+    },
+    "class_type": "SkipLayerGuidanceDiTSimple",
+    "_meta": {
+      "title": "SkipLayerGuidanceDiTSimple"
+    }
+  },
+  "18:24": {
+    "inputs": {
+      "switch": false,
+      "on_false": [
+        "18:1",
+        0
+      ],
+      "on_true": [
+        "18:15",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "If/Else Switch"
+    }
+  },
+  "425720399712262": {
+    "inputs": {
+      "model_name": "4x-UltraSharp.pth"
+    },
+    "class_type": "UpscaleModelLoader",
+    "_meta": {
+      "title": "Load Upscale Model"
+    }
+  },
+  "2217994185435417": {
+    "inputs": {
+      "upscale_model": [
+        "425720399712262",
+        0
+      ],
+      "image": [
+        "18:8",
+        0
+      ]
+    },
+    "class_type": "ImageUpscaleWithModel",
+    "_meta": {
+      "title": "Upscale Image (using Model)"
+    }
+  },
+  "4263555828167984": {
+    "inputs": {
+      "upscale_method": "lanczos",
+      "scale_by": 0.5,
+      "image": [
+        "2217994185435417",
+        0
+      ]
+    },
+    "class_type": "ImageScaleBy",
+    "_meta": {
+      "title": "Upscale Image By"
+    }
+  }
+}
